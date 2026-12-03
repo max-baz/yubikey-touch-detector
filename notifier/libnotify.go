@@ -52,10 +52,11 @@ func setupLibnotifyNotifier(notifiers *sync.Map, title, body string) {
 	notifiers.Store("notifier/libnotify", touch)
 
 	notification := notify.Notification{
-		AppName: "yubikey-touch-detector",
+		AppName: "Security Key",
 		AppIcon: "yubikey-touch-detector",
 	}
 	notification.AddHint(notify.Hint{ID: "transient", Variant: dbus.MakeVariant(true)})
+	notification.AddHint(notify.Hint{ID: "urgency", Variant: dbus.MakeVariant(byte(2))})
 
 	conn, signals, err := connectDBus()
 	if err != nil {

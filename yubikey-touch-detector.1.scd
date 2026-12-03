@@ -14,12 +14,12 @@ yubikey-touch-detector - detect when a YubiKey is waiting for a touch
 	Show desktop notifications.
 
 *-notify-title* _title_
-	Set the desktop notification title template. Defaults to "YubiKey is waiting for a touch".
+	Set the desktop notification title template. Defaults to "Manual confirmation required".
 
 *-notify-body* _body_
-	Set the desktop notification body template. Defaults to "Touch your YubiKey to continue ({{.Reasons}})."
+	Set the desktop notification body template. Defaults to "Tap the security key to approve the action. Reason: {{.Reasons}}."
 
-The notification title and body use Go template syntax. _{{.Reasons}}_ expands to a sorted, comma-separated list of active event types: _gpg_, _hmac_, and _u2f_.
+The notification title and body use Go template syntax. _{{.Reasons}}_ expands to a sorted, comma-separated list of active event types: _GPG_, _HMAC_, and _U2F_.
 
 *-no-socket*
 	Disable unix socket notifier.

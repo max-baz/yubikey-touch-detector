@@ -74,7 +74,8 @@ The built-in title and body can be overridden independently:
 $ yubikey-touch-detector --notify --notify-title "Security key required: {{.Reasons}}" --notify-body "Touch your YubiKey to continue."
 ```
 
-The title and body are Go templates. `{{.Reasons}}` expands to a sorted, comma-separated list of the active event types (`gpg`, `hmac`, and `u2f`). It can be placed in either field or omitted. The default body is `Touch your YubiKey to continue ({{.Reasons}}).`, allowing notification daemons such as dunst to match the event type.
+The title and body are Go templates. `{{.Reasons}}` expands to a sorted, comma-separated list of the active event types (`GPG`, `HMAC`, and `U2F`). It can be placed in either field or omitted.
+The default title is `Manual confirmation required`. The default body is `Tap the security key to approve the action. Reason: {{.Reasons}}.`, allowing notification daemons such as dunst to match the event type.
 
 #### Configuring the app
 

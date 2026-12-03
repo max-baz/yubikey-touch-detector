@@ -81,7 +81,7 @@ func TestNotificationTemplates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if title != "Touch required: gpg, u2f" || body != "Reasons: gpg, u2f" {
+	if title != "Touch required: GPG, U2F" || body != "Reasons: GPG, U2F" {
 		t.Fatalf("render() = %q, %q", title, body)
 	}
 }
@@ -95,7 +95,7 @@ func TestDefaultNotificationBodyIncludesReasons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if body != "Touch your YubiKey to continue (gpg)." {
+	if body != "Tap the security key to approve the action. Reason: GPG." {
 		t.Fatalf("default body = %q", body)
 	}
 }
