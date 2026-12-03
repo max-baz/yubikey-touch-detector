@@ -1,6 +1,9 @@
 package notifier
 
 import (
+	"net/url"
+	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/esiqveland/notify"
@@ -36,12 +39,22 @@ func (reference *notificationReference) handleSignal(signal *dbus.Signal) {
 	}
 }
 
-// SetupLibnotifyNotifier configures a notifier to show all touch requests with libnotify
-func SetupLibnotifyNotifier(notifiers *sync.Map) {
-	setupLibnotifyNotifier(notifiers, DefaultNotificationTitle, DefaultNotificationBody)
+func notificationIconReference(icon string) string {
+	if filepath.IsAbs(icon) {
+		return (&url.URL{Scheme: "file", Path: icon}).String()
+	}
+	if strings.ContainsAny(icon, "/:") {
+		return ""
+	}
+	return icon
 }
 
-func setupLibnotifyNotifier(notifiers *sync.Map, title, body string) {
+// SetupLibnotifyNotifier configures a notifier to show all touch requests with libnotify
+func SetupLibnotifyNotifier(notifiers *sync.Map) {
+	setupLibnotifyNotifier(notifiers, DefaultNotificationTitle, DefaultNotificationBody, "")
+}
+
+func setupLibnotifyNotifier(notifiers *sync.Map, title, body, icon string) {
 	templates, err := newNotificationTemplates(title, body)
 	if err != nil {
 		log.Error("Cannot initialize desktop notifications: ", err)
@@ -54,6 +67,11 @@ func setupLibnotifyNotifier(notifiers *sync.Map, title, body string) {
 	notification := notify.Notification{
 		AppName: "Security Key",
 		AppIcon: "yubikey-touch-detector",
+	}
+	if reference := notificationIconReference(icon); reference != "" {
+		notification.AppIcon = reference
+	} else if icon != "" {
+		log.Warn("Invalid notification icon: use a theme icon name or an absolute image path")
 	}
 	notification.AddHint(notify.Hint{ID: "transient", Variant: dbus.MakeVariant(true)})
 	notification.AddHint(notify.Hint{ID: "urgency", Variant: dbus.MakeVariant(byte(2))})

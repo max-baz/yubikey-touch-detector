@@ -21,6 +21,9 @@ yubikey-touch-detector - detect when a YubiKey is waiting for a touch
 
 The notification title and body use Go template syntax. _{{.Reasons}}_ expands to a sorted, comma-separated list of active event types: _GPG_, _HMAC_, and _U2F_.
 
+*-notify-icon* _icon_
+	Set the desktop notification icon by icon theme name or absolute image path (Linux only). An empty value keeps the built-in default, "yubikey-touch-detector".
+
 *-no-socket*
 	Disable unix socket notifier.
 
@@ -55,6 +58,9 @@ _YUBIKEY_TOUCH_DETECTOR_NOTIFY_TITLE_
 
 _YUBIKEY_TOUCH_DETECTOR_NOTIFY_BODY_
 	Equivalent to specifying *-notify-body*.
+
+_YUBIKEY_TOUCH_DETECTOR_NOTIFY_ICON_
+	Equivalent to specifying *-notify-icon*.
 
 _YUBIKEY_TOUCH_DETECTOR_STDOUT_
 	Equivalent to specifying *-stdout*.

@@ -8,6 +8,19 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
+func TestNotificationIconReference(t *testing.T) {
+	for icon, want := range map[string]string{
+		"dialog-password-symbolic":     "dialog-password-symbolic",
+		"file:///tmp/security-key.png": "",
+		"icons/security-key.png":      "",
+		"/tmp/security key #1.png":     "file:///tmp/security%20key%20%231.png",
+	} {
+		if got := notificationIconReference(icon); got != want {
+			t.Errorf("notificationIconReference(%q) = %q, want %q", icon, got, want)
+		}
+	}
+}
+
 func TestIsNameHasNoOwnerError(t *testing.T) {
 	noOwner := dbus.Error{Name: nameHasNoOwnerError}
 	for name, test := range map[string]struct {
