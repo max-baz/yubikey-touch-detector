@@ -74,7 +74,10 @@ The built-in title and body can be overridden independently:
 $ yubikey-touch-detector --notify --notify-title "Security key required: {{.Reasons}}" --notify-body "Touch your YubiKey to continue."
 ```
 
-The title and body are Go templates. `{{.Reasons}}` expands to a sorted, comma-separated list of the active event types (`gpg`, `hmac`, and `u2f`). It can be placed in either field or omitted. The default body is `Touch your YubiKey to continue ({{.Reasons}}).`, allowing notification daemons such as dunst to match the event type.
+The title and body are Go templates. `{{.Reasons}}` expands to a sorted, comma-separated list of the active event types (`GPG`, `HMAC`, and `U2F`). It can be placed in either field or omitted.
+The default title is `Manual confirmation required`. The default body is `Tap the security key to approve the action. Reason: {{.Reasons}}.`, allowing notification daemons such as dunst to match the event type.
+
+On Linux, `--notify-icon` accepts a theme icon name (`dialog-password-symbolic`) or an absolute image path (`/home/user/Pictures/security-key.png`). Use the same values with `YUBIKEY_TOUCH_DETECTOR_NOTIFY_ICON`. An empty value will use the default icon `yubikey-touch-detector`.
 
 #### Configuring the app
 
@@ -86,6 +89,7 @@ The app supports the following environment variables and CLI arguments (CLI args
 | `YUBIKEY_TOUCH_DETECTOR_NOTIFY`    | `--notify`    |
 | `YUBIKEY_TOUCH_DETECTOR_NOTIFY_TITLE` | `--notify-title` |
 | `YUBIKEY_TOUCH_DETECTOR_NOTIFY_BODY` | `--notify-body` |
+| `YUBIKEY_TOUCH_DETECTOR_NOTIFY_ICON` | `--notify-icon` |
 | `YUBIKEY_TOUCH_DETECTOR_STDOUT`    | `--stdout`    |
 | `YUBIKEY_TOUCH_DETECTOR_NOSOCKET`  | `--no-socket` |
 | `YUBIKEY_TOUCH_DETECTOR_DBUS`      | `--dbus`      |

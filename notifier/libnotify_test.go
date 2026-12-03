@@ -8,6 +8,19 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
+func TestNotificationIconReference(t *testing.T) {
+	for icon, want := range map[string]string{
+		"dialog-password-symbolic":     "dialog-password-symbolic",
+		"file:///tmp/security-key.png": "",
+		"icons/security-key.png":      "",
+		"/tmp/security key #1.png":     "file:///tmp/security%20key%20%231.png",
+	} {
+		if got := notificationIconReference(icon); got != want {
+			t.Errorf("notificationIconReference(%q) = %q, want %q", icon, got, want)
+		}
+	}
+}
+
 func TestIsNameHasNoOwnerError(t *testing.T) {
 	noOwner := dbus.Error{Name: nameHasNoOwnerError}
 	for name, test := range map[string]struct {
@@ -81,7 +94,7 @@ func TestNotificationTemplates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if title != "Touch required: gpg, u2f" || body != "Reasons: gpg, u2f" {
+	if title != "Touch required: GPG, U2F" || body != "Reasons: GPG, U2F" {
 		t.Fatalf("render() = %q, %q", title, body)
 	}
 }
@@ -95,7 +108,7 @@ func TestDefaultNotificationBodyIncludesReasons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if body != "Touch your YubiKey to continue (gpg)." {
+	if body != "Tap the security key to approve the action. Reason: GPG." {
 		t.Fatalf("default body = %q", body)
 	}
 }

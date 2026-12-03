@@ -3,11 +3,12 @@ package notifier
 import (
 	"bytes"
 	"fmt"
+	"strings"
 	"text/template"
 )
 
-const DefaultNotificationTitle = "YubiKey is waiting for a touch"
-const DefaultNotificationBody = "Touch your YubiKey to continue ({{.Reasons}})."
+const DefaultNotificationTitle = "Manual confirmation required"
+const DefaultNotificationBody = "Tap the security key to approve the action. Reason: {{.Reasons}}."
 
 type notificationTemplateData struct {
 	Reasons string
@@ -31,7 +32,7 @@ func newNotificationTemplates(title, body string) (*notificationTemplates, error
 }
 
 func (templates *notificationTemplates) render(reasons string) (string, string, error) {
-	data := notificationTemplateData{Reasons: reasons}
+	data := notificationTemplateData{Reasons: strings.ToUpper(reasons)}
 	var title bytes.Buffer
 	if err := templates.title.Execute(&title, data); err != nil {
 		return "", "", fmt.Errorf("rendering notification title: %w", err)
