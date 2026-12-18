@@ -348,3 +348,76 @@ func TestShadowedKeygrips(t *testing.T) {
 		t.Fatalf("unexpected keygrips: %v", keygrips)
 	}
 }
+
+func TestRunGPGChecksDoesNotDropSignalDuringProbe(t *testing.T) {
+	messages := make(chan notifier.Message, 8)
+	notifiers := &sync.Map{}
+	notifiers.Store("test", messages)
+	notifications := newGPGNotifications(notifiers)
+
+	requestGPGCheck := newGPGRequestChannel()
+
+	probe1Started := make(chan struct{})
+	releaseProbe1 := make(chan struct{})
+	probe2Started := make(chan struct{})
+	releaseProbe2 := make(chan struct{})
+
+	var mu sync.Mutex
+	calls := 0
+	probe := func() error {
+		mu.Lock()
+		calls++
+		call := calls
+		mu.Unlock()
+		switch call {
+		case 1:
+			close(probe1Started)
+			<-releaseProbe1
+		case 2:
+			close(probe2Started)
+			<-releaseProbe2
+		}
+		return nil
+	}
+
+	checksDone := make(chan struct{})
+	go func() {
+		defer close(checksDone)
+		runGPGChecks(requestGPGCheck, notifications, 60*time.Millisecond, 10*time.Millisecond, probe)
+	}()
+
+	// First SSH request (e.g. SSH_AGENTC_REQUEST_IDENTITIES) starts probe #1.
+	requestGPGCheck <- true
+	select {
+	case <-probe1Started:
+	case <-time.After(time.Second):
+		t.Fatal("probe #1 did not start")
+	}
+
+	// Second SSH request (e.g. SSH_AGENTC_SIGN_REQUEST) arrives non-blockingly
+	// while probe #1 is still running.
+	select {
+	case requestGPGCheck <- true:
+	default:
+	}
+
+	// Probe #1 finishes quickly (under delay); probe #2 must still run and
+	// detect the touch wait.
+	close(releaseProbe1)
+	select {
+	case <-probe2Started:
+	case <-time.After(200 * time.Millisecond):
+		t.Fatal("probe #2 did not start after signal arrived during probe #1")
+	}
+
+	expectGPGMessage(t, messages, notifier.GPG_ON, 200*time.Millisecond)
+	close(releaseProbe2)
+	expectGPGMessage(t, messages, notifier.GPG_OFF, 200*time.Millisecond)
+
+	close(requestGPGCheck)
+	select {
+	case <-checksDone:
+	case <-time.After(time.Second):
+		t.Fatal("runGPGChecks did not exit after channel close")
+	}
+}

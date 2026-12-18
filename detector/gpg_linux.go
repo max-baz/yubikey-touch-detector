@@ -22,6 +22,7 @@ import (
 )
 
 const gpgTouchDelay = 400 * time.Millisecond
+const gpgCheckSettleDelay = 200 * time.Millisecond
 const maxAssuanLine = 64 * 1024
 
 type gpgOperation struct {
@@ -795,19 +796,16 @@ func watchGPGAgent(files []string, notifications *gpgNotifications, exits *sync.
 	}
 }
 
-func checkGPGOnRequest(requestGPGCheck chan bool, notifications *gpgNotifications, ctx *gpgme.Context) {
-	check := func(response chan error, timer *time.Timer) {
-		err := ctx.AssuanSend("LEARN", nil, nil, func(status, args string) error {
-			log.Debugf("AssuanSend/status: %v, %v", status, args)
-			return nil
-		})
-		if !timer.Stop() {
-			response <- err
-		}
-	}
+func newGPGRequestChannel() chan bool {
+	return make(chan bool, 1)
+}
+
+func runGPGChecks(requestGPGCheck <-chan bool, notifications *gpgNotifications, delay, settle time.Duration, probe func() error) {
 	for range requestGPGCheck {
 		response := make(chan error)
-		timer := time.AfterFunc(gpgTouchDelay, func() {
+		done := make(chan struct{})
+		timer := time.AfterFunc(delay, func() {
+			defer close(done)
 			notifications.set(gpgBusyCheckSource, true)
 			err := <-response
 			if err != nil {
@@ -815,9 +813,22 @@ func checkGPGOnRequest(requestGPGCheck chan bool, notifications *gpgNotification
 			}
 			notifications.set(gpgBusyCheckSource, false)
 		})
-		time.Sleep(200 * time.Millisecond)
-		check(response, timer)
+		time.Sleep(settle)
+		err := probe()
+		if !timer.Stop() {
+			response <- err
+			<-done
+		}
 	}
+}
+
+func checkGPGOnRequest(requestGPGCheck <-chan bool, notifications *gpgNotifications, ctx *gpgme.Context) {
+	runGPGChecks(requestGPGCheck, notifications, gpgTouchDelay, gpgCheckSettleDelay, func() error {
+		return ctx.AssuanSend("LEARN", nil, nil, func(status, args string) error {
+			log.Debugf("AssuanSend/status: %v, %v", status, args)
+			return nil
+		})
+	})
 }
 
 func WatchGPG(files []string, notifiers, exits *sync.Map) {
@@ -834,7 +845,7 @@ func WatchGPG(files []string, notifiers, exits *sync.Map) {
 		return
 	}
 
-	requestGPGCheck := make(chan bool)
+	requestGPGCheck := newGPGRequestChannel()
 	go checkGPGOnRequest(requestGPGCheck, notifications, ctx)
 	WatchSSH(requestGPGCheck, exits)
 }

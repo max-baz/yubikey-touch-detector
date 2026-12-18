@@ -94,9 +94,13 @@ func WatchSSH(requestGPGCheck chan bool, exits *sync.Map) {
 			return
 		}
 
-		go proxyUnixSocket(proxyConnection, originalConnection, requestGPGCheck)
-		go proxyUnixSocket(originalConnection, proxyConnection, requestGPGCheck)
+		forwardSSHConnection(proxyConnection, originalConnection, requestGPGCheck)
 	}
+}
+
+func forwardSSHConnection(proxyConnection, originalConnection net.Conn, requestGPGCheck chan bool) {
+	go proxyUnixSocket(proxyConnection, originalConnection, requestGPGCheck)
+	go proxyUnixSocket(originalConnection, proxyConnection, nil)
 }
 
 func proxyUnixSocket(reader net.Conn, writer net.Conn, requestGPGCheck chan bool) {
@@ -117,9 +121,11 @@ func proxyUnixSocket(reader net.Conn, writer net.Conn, requestGPGCheck chan bool
 			return
 		}
 
-		select {
-		case requestGPGCheck <- true:
-		default:
+		if requestGPGCheck != nil {
+			select {
+			case requestGPGCheck <- true:
+			default:
+			}
 		}
 	}
 }
