@@ -3,7 +3,6 @@ package detector
 import (
 	"os"
 	"path"
-	"strings"
 	"sync"
 	"time"
 
@@ -135,7 +134,7 @@ func WatchU2F(notifiers *sync.Map) {
 }
 
 func isFidoU2FDevice(devicePath string) bool {
-	if !strings.HasPrefix(devicePath, "/dev/hidraw") {
+	if _, ok := yubikeyDeviceID(devicePath); !ok {
 		return false
 	}
 
