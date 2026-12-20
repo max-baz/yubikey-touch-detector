@@ -95,7 +95,7 @@ func WatchSSH(requestGPGCheck chan bool, exits *sync.Map) {
 		}
 
 		go proxyUnixSocket(proxyConnection, originalConnection, requestGPGCheck)
-		go proxyUnixSocket(originalConnection, proxyConnection, requestGPGCheck)
+		go proxyUnixSocket(originalConnection, proxyConnection, nil)
 	}
 }
 
@@ -115,6 +115,12 @@ func proxyUnixSocket(reader net.Conn, writer net.Conn, requestGPGCheck chan bool
 		data := buf[0:nr]
 		if _, err = writer.Write(data); err != nil {
 			return
+		}
+
+		// Only SSH_AGENTC_SIGN_REQUEST (13) can wait for a touch.
+		// shortcut: assumes a read starts a message, so a split request is missed; parse the framing if that shows up.
+		if nr < 5 || data[4] != 13 {
+			continue
 		}
 
 		select {
